@@ -3597,35 +3597,46 @@
     "kind": "date",
     "date": "2026-11-19",
     "desc": [
-      "Grand Theft Auto VI launches Thursday, November 19, 2026 on PlayStation 5 and Xbox Series X|S — after two delays (2025 → May 26, 2026 → November 19, 2026), Rockstar and Take-Two have held the date. Standard Edition $79.99, digital pre-loading from November 12; no PC date announced yet.",
-      "The most anticipated entertainment release in history — by pre-orders, it is already the biggest game ever, and the entire games industry moved its Q4 releases to get out of its way. The live counter above runs to the release/event date worldwide (local time zones may shift availability by hours)."
+      "Grand Theft Auto VI launched worldwide on Thursday, November 19, 2026 for PlayStation 5 and Xbox Series X|S. Rockstar announced the release on launch day, so November 19 is now the historical launch date rather than a future countdown target.",
+      "Rockstar's official GTA VI page lists PlayStation 5 and Xbox Series X|S. As of November 29, 2026, it does not list a PC release date. Treat unofficial PC dates or launch-window predictions as unconfirmed."
     ],
     "facts": [
       [
-        "Date",
+        "Release date",
         "Thursday, November 19, 2026"
       ],
       [
-        "Days away",
-        "Live counter above"
+        "Release status",
+        "Released worldwide"
+      ],
+      [
+        "Launch platforms",
+        "PlayStation 5 and Xbox Series X|S"
+      ],
+      [
+        "PC release date",
+        "No official date listed by Rockstar as of November 29, 2026"
       ]
     ],
-    "tagline": "Thursday, November 19, 2026",
+    "tagline": "Released Thursday, November 19, 2026",
     "faq": [
       [
-        "How many days until GTA 6 comes out?",
-        "Grand Theft Auto VI is scheduled for release on Thursday, November 19, 2026. The live countdown at the top of this page shows the exact time remaining until launch day."
+        "When did GTA 6 release?",
+        "Grand Theft Auto VI launched worldwide on Thursday, November 19, 2026."
       ],
       [
-        "What is the GTA 6 release date?",
-        "November 19, 2026, as announced by Rockstar Games for PlayStation 5 and Xbox Series X|S."
+        "Which platforms is GTA 6 available on?",
+        "Rockstar announced that Grand Theft Auto VI is available worldwide on PlayStation 5 and Xbox Series X|S."
       ],
       [
-        "Is GTA 6 coming to PC?",
-        "Rockstar has confirmed PlayStation 5 and Xbox Series X|S for launch day. No PC release date has been announced — for GTA V and Red Dead Redemption 2 the PC versions arrived well after the console launches, so PC players may need patience."
+        "Is there an official GTA 6 PC release date?",
+        "As of November 29, 2026, Rockstar's official GTA VI page lists PlayStation 5 and Xbox Series X|S and does not give a PC release date. Unofficial dates should not be treated as confirmed."
       ]
     ],
-    "meta_desc": "How many days until GTA 6 release? See the scheduled date, live countdown, weekday and time remaining."
+    "meta_desc": "GTA 6 launched on November 19, 2026 for PlayStation 5 and Xbox Series X|S. Check the official release date and confirmed platform details.",
+    "seo_title": "GTA 6 Release Date: November 19, 2026 | Now Available",
+    "seo_h1": "GTA 6 Was Released on November 19, 2026",
+    "lastmod": "2026-11-29"
   },
   {
     "slug": "avengers-doomsday",
