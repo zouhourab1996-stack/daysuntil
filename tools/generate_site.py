@@ -1390,6 +1390,7 @@ for e in events:
         lastmod_by_url[f'{SITE}/{e["slug"]}/'] = lastmod
 
 # The gaming category copy was materially revised on 2026-11-29.
+lastmod_by_url[f'{SITE}/meteor-showers/'] = '2026-11-29'
 lastmod_by_url[f'{SITE}/gaming/'] = '2026-11-29'
 
 sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
