@@ -1034,6 +1034,17 @@ def category_page(cat):
     cat_how = _d.get('how', '')
     cat_extra = CAT_EXTRA.get(cat, '')
     cat_tbl = _cat_table(cat)
+    reader_notes = {
+      'holidays': ('Check the country and observing authority', 'A holiday can be fixed by law, moved to a weekday, or tied to a religious calendar. Before booking travel or taking leave, confirm the date with the official national or local calendar. For moon-sighting observances, treat dates marked expected as provisional until the relevant authority confirms them.', 'Planning tip: compare the event date with the public-holiday rules in the country where you will observe it.'),
+      'moon': ('Read the exact phase time in your time zone', 'A full or new moon is an astronomical instant, not an all-night event. The calendar date can differ between regions because the same UTC moment falls on different local dates. The Moon can also look nearly full on the evenings surrounding the exact full-moon time.', 'Viewing tip: check local moonrise, cloud cover and light pollution; the phase timestamp alone does not tell you when the Moon will be above your horizon.'),
+      'eclipses': ('Separate the global event from local visibility', 'An eclipse may occur on a published date without being visible from your location. Solar-eclipse visibility follows a narrow path, while lunar eclipses can be seen from much of the night side of Earth. Local circumstances and safe viewing equipment matter.', 'Safety tip: never look directly at the Sun without certified solar viewing protection, including during a partial eclipse.'),
+      'planets': ('Understand the difference between astronomy and astrology', 'Retrograde and direct stations describe apparent motion against the background stars as viewed from Earth. They do not mean a planet physically reverses its orbit. Astronomical station times are measurable; astrological interpretations are cultural or spiritual frameworks rather than scientific predictions.', 'Reading tip: use the station date and time for the astronomical event, and treat interpretive material as a separate perspective.'),
+      'meteor-showers': ('Choose a dark, clear observing window', 'A shower has an active period and a predicted peak, but the peak does not guarantee a strong display at every location. Moon brightness, weather, radiant altitude and local light pollution all affect what an observer can see.', 'Viewing tip: allow your eyes time to adapt to darkness, look at a wide area of sky, and check the Moon phase and local forecast before travelling.'),
+      'seasons': ('Remember that solstices and equinoxes are moments', 'The solstice or equinox timestamp is the instant the Sun reaches a particular position relative to Earth’s equator. The local calendar date may differ by time zone. Seasonal weather does not change instantly at that moment.', 'Planning tip: compare the UTC timestamp with your local time zone when sharing the event date with people elsewhere.'),
+      'gaming': ('Distinguish confirmed dates from release windows', 'Game launch schedules can change. A specific day announced by the publisher is stronger evidence than a broad season or year window, and regional storefront timing can differ. We identify provisional information where the publisher has not fixed a date.', 'Check before pre-ordering: use the publisher or platform store for the latest regional release details.'),
+      'movies': ('Check the release market, not just the title', 'Film release dates can vary by country, cinema distribution plan and streaming platform. A date shown for one market should not automatically be treated as a worldwide release date.', 'Planning tip: confirm the date with the local distributor or cinema listing before arranging travel or tickets.'),
+      'sports': ('Confirm the competition, venue and local schedule', 'Sports fixtures may be rescheduled because of broadcasting, weather, qualification changes or tournament operations. A countdown is only as current as the published fixture information behind it.', 'Check before attending: confirm the latest schedule with the league, tournament organiser or venue.')
+    }.get(cat, ('How to interpret this calendar', 'Dates can depend on location, time zone and the authority responsible for confirming an event. Check the event page for its stated source and confidence level.', 'Planning tip: verify important arrangements with the official organiser.'))
     _fq = _d.get('faq') or []
     cat_faq = ld_faq = ''
     if _fq:
@@ -1057,6 +1068,12 @@ def category_page(cat):
 {cat_extra}
 {AD_LB}<section class="cards">{cards}</section>
 {cat_faq}
+<section class="editorial-note">
+  <h2>{reader_notes[0]}</h2>
+  <p>{reader_notes[1]}</p>
+  <p><b>{reader_notes[2]}</b></p>
+  <p>Dates and schedules can be updated when an organiser, publisher or observing authority issues new information. If you spot a correction, please contact the editorial team with the event name, affected URL and a reliable primary source so we can review it.</p>
+</section>
 {NATIVE_AD}{AD_LOADER}</main>
 ''' + footer()
 
@@ -1187,6 +1204,12 @@ def home_page():
     <p>The astronomy is computed with our own Keplerian ephemeris rather than copied from another site, which is why our times occasionally differ from theirs by a few minutes. Where a date depends on observation rather than calculation — a moon sighting, an announced release date — the page says so explicitly instead of presenting an estimate as fact.</p>
     <p><a class="cta" href="about/">How we compute the dates →</a></p>
   </aside>
+</section>
+<section class="editorial-note">
+  <h2>How to use DaysUntil reliably</h2>
+  <p>Start by searching for an event or choosing a category. Open the event page to check the date, the countdown, the location or time-zone notes, and whether the date is confirmed or expected. For events with an exact astronomical moment, use the displayed time rather than relying on the calendar date alone.</p>
+  <p>For travel, ticket purchases, school schedules and public holidays, always confirm time-sensitive arrangements with the official organiser or local authority. Release schedules and lunar-calendar observances can change; a countdown is a planning aid, not a substitute for the latest official announcement.</p>
+  <p>We review event information and welcome corrections. If you find a date, time or source that needs attention, use the Contact page and include the event URL and a primary reference. This helps us investigate and update the right page rather than making an unsupported change.</p>
 </section>
 <h2>🔥 Trending countdowns</h2>
 <section class="cards">{trend}</section>
