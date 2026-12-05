@@ -508,3 +508,4 @@ video.unrulymedia.com, 5672421953199218469, RESELLER
 yahoo.com, 57289, RESELLER, e1a5b5b6e3255540
 zetaglobal.net, 891, RESELLER
 google.com, pub-3898992716389443, DIRECT, f08c47fec0942fa0
+# Monumetric reseller entry verified
