@@ -419,7 +419,7 @@ smaato.com, 1100056418, RESELLER, 07bcf65f187117b4
 smartadserver.com, 3238, RESELLER, 060d053dcf45cbf3
 sonobi.com, 0e0a64d7d3, RESELLER, d1a215d9eb5aee9e
 ssp.cadent.com, 1918, RESELLER, 1e1d41537f7cad7f
-supply.colossusssp.com, 818, RESELLER, 6c5b49d96bf2b458
+supply.colossusssp.com, 818, RESELLER, 6c5b49d96ec1b458
 themediagrid.com, V19ZSB, RESELLER, 35d5010d7789b49d
 triplelift.com, 11582, RESELLER, 6c33edb13117fd86
 tritondigital.com, 7943, RESELLER, 19b4454d0b87b58b
@@ -507,4 +507,3 @@ video.unrulymedia.com, 2564526802, RESELLER
 video.unrulymedia.com, 5672421953199218469, RESELLER
 yahoo.com, 57289, RESELLER, e1a5b5b6e3255540
 zetaglobal.net, 891, RESELLER
-# Monumetric reseller entry verified
