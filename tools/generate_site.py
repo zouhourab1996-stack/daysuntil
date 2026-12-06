@@ -1345,6 +1345,13 @@ open(os.path.join(OUT, 'assets', 'site.js'), 'w').write(JS)
 open(os.path.join(OUT, 'favicon.svg'), 'w').write(FAVICON)
 open(os.path.join(OUT, 'CNAME'), 'w').write('daysuntil.bond\n')
 open(os.path.join(OUT, '.nojekyll'), 'w').write('')
+
+# Keep the repository-root AdSense declaration authoritative in the published /docs tree.
+_ads_source = os.path.join(ROOT, 'ads.txt')
+if os.path.isfile(_ads_source):
+    with open(_ads_source, encoding='utf-8') as _src, open(os.path.join(OUT, 'ads.txt'), 'w', encoding='utf-8') as _dst:
+        _dst.write(_src.read())
+
 open(os.path.join(OUT, INDEXNOW_KEY + '.txt'), 'w').write(INDEXNOW_KEY)
 open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
 
