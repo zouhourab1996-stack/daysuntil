@@ -95,7 +95,51 @@ for _b, _items in _groups.items():
 # Exclude pages that are not strong enough to justify search indexing,
 # even if they are the next occurrence of a one-off event.
 EXCLUDED_SLUGS = {'1111-portal-2026'}
-INDEXABLE = ((set(NEXT_OF.values()) | PRIORITY_SLUGS) & set(DEEP)) - EXCLUDED_SLUGS
+# Indexing rule (Dec 2026 fix). The earlier rule indexed a page ONLY when it had a
+# DEEP entry, which silently de-indexed ~110 main event pages. Main event pages are
+# now indexable when they are a candidate (next occurrence, priority, or an upcoming
+# page with its own researched DEEP entry) AND carry real unique content:
+#   * a DEEP entry with editorial sections, or
+#   * at least UNIQUE_MIN_WORDS words of event copy of which UNIQUE_MIN_SHARE of
+#     5-word shingles appear on no other event page (i.e. not template text).
+# Thin variants (weeks / weekdays / sleeps / when-is) are always noindex.
+_EV_BY_SLUG = {_e['slug']: _e for _e in events}
+UNIQUE_MIN_WORDS, UNIQUE_MIN_SHARE = 250, 0.6
+
+def _plain_words(html_list):
+    return _re.sub(r'<[^>]+>', ' ', ' '.join(html_list or [])).lower().split()
+
+def _shingles(words):
+    return {' '.join(words[i:i + 5]) for i in range(max(0, len(words) - 4))}
+
+_SH = {_s: _shingles(_plain_words(_e.get('desc'))) for _s, _e in _EV_BY_SLUG.items()}
+_SH_COUNT = {}
+for _set in _SH.values():
+    for _x in _set:
+        _SH_COUNT[_x] = _SH_COUNT.get(_x, 0) + 1
+
+def has_unique_content(slug):
+    if (DEEP.get(slug) or {}).get('sections'):
+        return True
+    e = _EV_BY_SLUG.get(slug)
+    if not e:
+        return False
+    words = _plain_words(e.get('desc'))
+    sh = _SH.get(slug) or set()
+    share = (sum(1 for x in sh if _SH_COUNT.get(x, 0) == 1) / len(sh)) if sh else 0
+    return len(words) >= UNIQUE_MIN_WORDS and share >= UNIQUE_MIN_SHARE
+
+_UPCOMING_DEEP = {s for s in DEEP if s in _EV_BY_SLUG and _EV_BY_SLUG[s]['dt'] >= _today}
+_CANDIDATES = set(NEXT_OF.values()) | PRIORITY_SLUGS | _UPCOMING_DEEP
+INDEXABLE = {s for s in _CANDIDATES if s in _EV_BY_SLUG and has_unique_content(s)} - EXCLUDED_SLUGS
+
+# Same-day duplicates: a non-indexable page points its canonical at the page that
+# owns the topic (e.g. /new-years-day-2027/ -> /new-year-2027/).
+def canonical_override(slug):
+    m = _re.match(r'new-years-day-(\d{4})$', slug)
+    if m and f'new-year-{m.group(1)}' in _EV_BY_SLUG:
+        return f'new-year-{m.group(1)}'
+    return None
 
 def date_nice(d, with_year=True):
     s = d.strftime('%A, %B ') + str(d.day)
@@ -340,7 +384,7 @@ def event_page(e):
 
     evdeep = event_deep_html(e, '..')
     indexable = slug in INDEXABLE
-    canonical_target = NEXT_OF.get(_base(slug), slug)
+    canonical_target = canonical_override(slug) or NEXT_OF.get(_base(slug), slug)
     if canonical_target not in INDEXABLE:
         canonical_target = slug
     canonical = f'{SITE}/{slug}/' if indexable else f'{SITE}/{canonical_target}/'
@@ -1056,7 +1100,8 @@ def category_page(cat):
         ld_faq = '\n<script type="application/ld+json">' + _ld2 + '</script>'
     t = c.get('seo_title') or _trim_words(f'{c["name"]} — Live Countdowns ({len(evs)} events)', TITLE_MAX)
     desc = c.get('seo_desc') or _trim_words(f'Live countdowns to {len(evs)} {c["name"].lower()} — days, hours, minutes and seconds, updated every second in your time zone.', DESC_MAX)
-    return head(t, desc, f'{SITE}/{cat}/', f'/og/cat-{cat}.png', '<script type="application/ld+json">' + ld + '</script>' + ld_faq) + nav_links('..') + f'''</nav>
+    # An empty hub (e.g. /gaming/ with 0 upcoming events) is noindex until it has events again.
+    return head(t, desc, f'{SITE}/{cat}/', f'/og/cat-{cat}.png', '<script type="application/ld+json">' + ld + '</script>' + ld_faq, '..', bool(evs)) + nav_links('..') + f'''</nav>
 </header>
 <main id="main">
 <nav class="crumbs"><a href="../">Home</a> › <span>{c['name']}</span></nav>
@@ -1161,11 +1206,11 @@ def home_page():
     guides = ''.join(
         f'<a class="card" href="/{slug}/"><span class="card-cat">📚 Planning guide</span><b>{title}</b><span class="card-date">{summary}</span></a>'
         for slug, title, summary in [
-            ('meteor-shower-schedule-2026-2027', 'Meteor Shower Schedule 2026–2027', 'Peak dates, Moon conditions and practical viewing tips'),
+            ('meteor-showers', 'Meteor Shower Schedule 2026–2027', 'Peak dates, Moon conditions and practical viewing tips'),
             ('days-left-in-2026', 'How many days are left in 2026?', 'Calendar days, weekdays and US federal holidays'),
             ('days-in-2027', 'How many days are in 2027?', 'A month-by-month calendar and weekday breakdown'),
             ('countdown-time-zone-guide', 'Why countdowns differ by one day', 'Time zones and counting conventions explained'),
-            ('how-many-days-until-2027', 'Why countdown sites disagree on the days until 2027', 'Compare local time, inclusive counting and workday rules'),
+            ('new-year-2027', 'How many days until 2027?', 'Live countdown, time zones and how to count the days'),
         ]
     )
     idx = json.dumps([{'s': e['slug'], 't': e['title'], 'c': e['category'], 'n': date_nice(e['dt']), 'm': e['ms']} for e in events])
@@ -1324,11 +1369,7 @@ STATIC_ARTICLES = [
     ('days-in-2027', 'How many days are in 2027?', 'The full year breakdown: weekdays, weekends, every month'),
     ('why-daysuntil-beats-every-other-site', 'Why our counts differ from other countdown sites', 'Days, sleeps, weekdays and weeks explained'),
     ('countdown-time-zone-guide', 'Why countdowns differ by one day', 'Time zones, counting conventions and the reliable way to check a date'),
-    ('how-many-days-until-2027', 'Why countdown sites disagree on the days until 2027', 'Time zones, inclusive counting and working-day rules explained'),
     ('how-many-days-until-thanksgiving-2026', 'How many days until Thanksgiving 2026?', 'The date, counting rule and practical planning guide'),
-    ('how-many-days-until-christmas-2026', 'How many days until Christmas 2026?', 'The exact date, time-zone rule and planning checklist'),
-    ('how-many-days-until-black-friday-2026', 'How many days until Black Friday 2026?', 'The date, time-zone rule and Cyber Monday planning guide'),
-    ('how-many-days-until-cyber-monday-2026', 'How many days until Cyber Monday 2026?', 'The exact date, time-zone rule and online shopping checklist'),
     ('how-many-days-until-new-years-eve-2026', "How many days until New Year's Eve 2026?", 'The exact date, time-zone rule and year-end planning checklist'),
 ]
 GENERATED_ARTICLES = [
@@ -1367,7 +1408,8 @@ for cat in CATS:
     os.makedirs(os.path.join(OUT, cat), exist_ok=True)
     open(os.path.join(OUT, cat, 'index.html'), 'w').write(category_page(cat))
     og_image(os.path.join(OUT, 'og', f'cat-{cat}.png'), CATS[cat]['name'], f'{sum(1 for e in events if e["category"]==cat)} live countdowns', cat)
-    urls.append(f'{SITE}/{cat}/')
+    if any(e['category'] == cat and e['dt'] > dt.datetime.now(dt.timezone.utc) for e in events):
+        urls.append(f'{SITE}/{cat}/')
 urls.append(f'{SITE}/create-countdown/')
 
 for e in events:
@@ -1402,26 +1444,61 @@ open(os.path.join(OUT, 'meteor-shower-schedule-2026-2027', 'index.html'), 'w').w
 og_image(os.path.join(OUT, 'og', 'meteor-shower-schedule-2026-2027.png'),
          'Meteor Shower Schedule 2026–2027', 'Peak nights · Moonlight · Viewing tips',
          'meteor-showers', salt='meteor2027')
+# Pages consolidated into another URL (canonical or redirect) stay out of the sitemap.
+NOT_IN_SITEMAP = {'meteor-shower-schedule-2026-2027'}  # canonical -> /meteor-showers/
 for _slug, _t, _d in GENERATED_ARTICLES + STATIC_ARTICLES:
+    if _slug in NOT_IN_SITEMAP:
+        continue
     if os.path.exists(os.path.join(OUT, _slug, 'index.html')):
         urls.append(f'{SITE}/{_slug}/')
 
-# Lastmod is opt-in and comes from an editorial source record, never the build date.
-# Pages without a verified content-update date deliberately omit lastmod.
-lastmod_by_url = {}
-for e in events:
-    if e.get('lastmod'):
-        try:
-            lastmod = dt.date.fromisoformat(e['lastmod']).isoformat()
-        except (TypeError, ValueError):
-            raise RuntimeError(f'Invalid sitemap lastmod for {e["slug"]}: {e.get("lastmod")}')
-        if dt.date.fromisoformat(lastmod) > dt.date.today():
-            raise RuntimeError(f'Future sitemap lastmod for {e["slug"]}: {lastmod}')
-        lastmod_by_url[f'{SITE}/{e["slug"]}/'] = lastmod
+# ---------------------------------------------------------------- sitemap lastmod
+# Real lastmod dates (Dec 2026). Every sitemap URL gets a fingerprint of the content
+# that defines it (event record + its DEEP entry + its index state; a category's copy
+# and member list; the exact HTML of static/generated pages). The date only moves
+# when that fingerprint changes. State lives in data/sitemap_lastmod.json, which the
+# deploy workflow commits back. A new URL starts at its first-build date; existing
+# URLs were seeded from git history of their source data (tools/seed_lastmod.py).
+_LM_PATH = os.path.join(DATA, 'sitemap_lastmod.json')
+_LM = json.load(open(_LM_PATH)) if os.path.exists(_LM_PATH) else {}
+_TODAY_ISO = dt.date.today().isoformat()
 
-# The meteor-shower category snippet was materially refreshed on 2026-12-01.
-lastmod_by_url[f'{SITE}/meteor-showers/'] = '2026-12-03'
-lastmod_by_url[f'{SITE}/gaming/'] = '2026-11-29'
+def _fp(obj):
+    return hashlib.sha1(json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
+
+def _event_fp(e):
+    rec = {k: v for k, v in e.items() if k not in ('ms', 'dt')}
+    return _fp([rec, DEEP.get(e['slug']), e['slug'] in INDEXABLE])
+
+def _url_fp(u):
+    path = u[len(SITE):].strip('/')
+    if path in _EV_BY_SLUG:
+        return _event_fp(_EV_BY_SLUG[path])
+    if path in CATS:
+        members = sorted(e['slug'] for e in events if e['category'] == path and e['slug'] in INDEXABLE)
+        return _fp([CATS[path], CAT_DEEP.get(path), CAT_EXTRA.get(path), members])
+    if path == '':
+        upcoming = [e['slug'] for e in events if e['slug'] in INDEXABLE and e['dt'] > dt.datetime.now(dt.timezone.utc)][:12]
+        return _fp(['home', upcoming, len(events)])
+    f = os.path.join(OUT, path, 'index.html')
+    return _fp(open(f, encoding='utf-8').read()) if os.path.exists(f) else _fp(path)
+
+lastmod_by_url = {}
+for u in urls:
+    fp = _url_fp(u)
+    rec = _LM.get(u)
+    if not rec:
+        rec = {'fp': fp, 'date': _TODAY_ISO}
+    elif rec.get('fp') != fp:
+        rec = {'fp': fp, 'date': _TODAY_ISO}
+    if rec['date'] > _TODAY_ISO:
+        raise RuntimeError(f'Future sitemap lastmod for {u}: {rec["date"]}')
+    _LM[u] = rec
+    lastmod_by_url[u] = rec['date']
+_LM = {u: _LM[u] for u in sorted(_LM) if u in set(urls)}
+with open(_LM_PATH, 'w') as _f:
+    json.dump(_LM, _f, indent=0, sort_keys=True)
+    _f.write('\n')
 
 sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
 if len(urls) != len(set(urls)):
@@ -1439,6 +1516,7 @@ open(os.path.join(OUT, 'sitemap.xml'), 'w').write(sitemap)
 
 # Redirect stubs for legacy/guessable URLs GSC reported as 404 (not in sitemap)
 import legacy_redirects as _legacy
+_legacy.write_consolidated_stubs(OUT)
 _legacy.write_stubs(OUT)
 _legacy.write_stale_variant_stubs(OUT)
 

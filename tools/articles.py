@@ -356,4 +356,6 @@ __ROWS__
 <h2>Frequently asked questions</h2>
 <div class="faq">__FAQ__</div>
 """.replace('__ASOF__', asof).replace('__ROWS__', rows).replace('__FAQ__', faq_html)
-    return h['head'](title,desc,url,'/og/meteor-shower-schedule-2026-2027.png',ld,'..') + h['nav_links']('..') + '</nav>\n</header>\n<main id="main">' + body + h['footer']('..')
+    # Consolidated: /meteor-showers/ owns the 'meteor shower schedule' topic (it ranks for it),
+    # so this guide stays readable but points its canonical there.
+    return h['head'](title,desc,h['SITE']+'/meteor-showers/','/og/meteor-shower-schedule-2026-2027.png',ld,'..') + h['nav_links']('..') + '</nav>\n</header>\n<main id="main">' + body + h['footer']('..')

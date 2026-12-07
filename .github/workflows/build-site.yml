@@ -74,10 +74,10 @@ jobs:
 
       - name: Publish generated pages to GitHub Pages source
         run: |
-          if [[ -n "$(git status --porcelain docs)" ]]; then
+          if [[ -n "$(git status --porcelain docs data/sitemap_lastmod.json)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs
+            git add docs data/sitemap_lastmod.json
             git commit -m "Build and publish generated site"
             git push
           else

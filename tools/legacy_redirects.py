@@ -109,6 +109,29 @@ def write_stubs(out=OUT):
     return n
 
 
+# Cannibalisation fix (Dec 2026): hand-written "how-many-days-until-*" articles that
+# competed with the event page for the same query. One page per topic: each old URL
+# becomes a redirect stub (meta refresh 0 + canonical + location.replace, the GitHub
+# Pages equivalent of a 301) to the event page that now carries the merged content.
+CONSOLIDATED = {
+    'how-many-days-until-christmas-2026': 'christmas-day-2026',
+    'how-many-days-until-2027': 'new-year-2027',
+    'how-many-days-until-black-friday-2026': 'black-friday-2026',
+    'how-many-days-until-cyber-monday-2026': 'cyber-monday-2026',
+}
+
+
+def write_consolidated_stubs(out=OUT):
+    n = 0
+    for alias, slug in sorted(CONSOLIDATED.items()):
+        d = os.path.join(out, alias)
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, 'index.html'), 'w').write(stub(f'{SITE}/{slug}/'))
+        n += 1
+    print(f'consolidated redirects: {n} stub pages written')
+    return n
+
+
 VARIANT_KINDS = ('weeks', 'weekdays', 'sleeps')
 
 
@@ -146,5 +169,6 @@ def write_stale_variant_stubs(out=OUT):
 
 
 if __name__ == '__main__':
+    write_consolidated_stubs()
     write_stubs()
     write_stale_variant_stubs()
