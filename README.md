@@ -11,3 +11,5 @@ movies and sport.
 - **Publishing:** pushes to `data/` or `tools/` run the validated GitHub Actions build and publish generated `docs/` updates.
 
 To update an event: edit the data, regenerate, and push the new `docs/`.
+
+All articles: https://zouhourab1996-stack.github.io/site-directory/
