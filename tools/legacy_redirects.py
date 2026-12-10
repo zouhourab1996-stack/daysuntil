@@ -135,7 +135,7 @@ def write_consolidated_stubs(out=OUT):
 VARIANT_KINDS = ('weeks', 'weekdays', 'sleeps')
 
 
-def write_stale_variant_stubs(out=OUT):
+def write_stale_variant_stubs(out=OUT, fresh=None):
     """Passed events keep their old /<slug>/{weeks,weekdays,sleeps}/ and
     /when-is/<slug>/ folders from earlier builds (the generator only writes
     variants for upcoming events and never deletes). Those stale pages showed
@@ -148,9 +148,20 @@ def write_stale_variant_stubs(out=OUT):
     nxt = next_of()
     n = 0
     for e in events:
-        if _event_dt(e) >= now:
-            continue
         slug = e['slug']
+        if _event_dt(e) >= now:
+            # Upcoming event whose variants were NOT rebuilt this run (no longer
+            # indexable): its old folders still carry a previous template with a
+            # broken script path. Point them at the live event page.
+            if fresh is None or slug in fresh:
+                continue
+            for k in VARIANT_KINDS + ('when',):
+                d = os.path.join(out, 'when-is', slug) if k == 'when' else os.path.join(out, slug, k)
+                idx = os.path.join(d, 'index.html')
+                if os.path.exists(idx):
+                    open(idx, 'w').write(stub(f'{SITE}/{slug}/'))
+                    n += 1
+            continue
         target_slug = nxt.get(_base(slug), slug)
         paths = [(os.path.join(out, slug, k), k, f'{target_slug}/{k}') for k in VARIANT_KINDS]
         paths.append((os.path.join(out, 'when-is', slug), 'when', f'when-is/{target_slug}'))

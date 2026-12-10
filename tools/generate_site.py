@@ -1414,12 +1414,14 @@ for cat in CATS:
         urls.append(f'{SITE}/{cat}/')
 urls.append(f'{SITE}/create-countdown/')
 
+_fresh_variants = set()
 for e in events:
     os.makedirs(os.path.join(OUT, e['slug']), exist_ok=True)
     open(os.path.join(OUT, e['slug'], 'index.html'), 'w').write(event_page(e))
     if e['slug'] in INDEXABLE:
         urls.append(f'{SITE}/{e["slug"]}/')
         if (e['dt'].date() - dt.date.today()).days > 0:
+            _fresh_variants.add(e['slug'])
             for _k in VARIANT_KINDS:
                 _vd = os.path.join(OUT, e['slug'], _k)
                 os.makedirs(_vd, exist_ok=True)
@@ -1520,7 +1522,7 @@ open(os.path.join(OUT, 'sitemap.xml'), 'w').write(sitemap)
 import legacy_redirects as _legacy
 _legacy.write_consolidated_stubs(OUT)
 _legacy.write_stubs(OUT)
-_legacy.write_stale_variant_stubs(OUT)
+_legacy.write_stale_variant_stubs(OUT, _fresh_variants)
 
 html_files = sum(len(files) for _, _, files in os.walk(OUT) if files and files[0].endswith('.html'))
 print(f'DONE: {html_files} HTML pages, {len(urls)} sitemap URLs, {len(events)} event OG images')
