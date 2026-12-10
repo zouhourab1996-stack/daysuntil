@@ -431,7 +431,7 @@ def event_page(e):
     <div class="faq">{faq_html}</div>
   </aside>
 </section>
-{_variant_nav(e, '..') if indexable else ''}
+{_variant_nav(e, '..') if (indexable and (e['dt'].date() - dt.date.today()).days > 0) else ''}
 <h2>Related countdowns</h2>
 <section class="cards">{rel}</section>
 {AD_LOADER}</main>
