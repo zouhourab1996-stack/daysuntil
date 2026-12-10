@@ -1,4 +1,4 @@
-"""Post-build pass: repair relative links that would 404 (e.g. '../..slug/', variant-relative 'weeks/')."""
+"""Post-build pass: repair relative links that would 404 (e.g. '../..slug/', variant-relative 'weeks/') or double up ('../..//x')."""
 import os,re,sys
 OUT=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(__file__),'..','docs')
 OUT=os.path.abspath(OUT)
@@ -13,6 +13,9 @@ for root,_,files in os.walk(OUT):
         if not f.endswith('.html'): continue
         fp=os.path.join(root,f); t=open(fp,encoding='utf8').read()
         t2=re.sub(r'href="((?:\.\./)*\.\.)(?=[a-z0-9])',r'href="\1/',t)
+        # '../..//x' resolves to the protocol-relative-looking path '//x' (a duplicate URL that
+        # serves 200); collapse the doubled slash left in pages from older builds
+        t2=re.sub(r'((?:href|src)="(?:\.\./)*\.\.)//',r'\1/',t2)
         def rep(m):
             global broken
             h=m.group(1)

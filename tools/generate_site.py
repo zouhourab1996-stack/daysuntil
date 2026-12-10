@@ -568,6 +568,8 @@ def _variant_faq(kind, e, d):
 
 
 def _variant_body(kind, e, d, pp):
+    pp = pp.rstrip('/')          # head()/nav_links() append their own "/"
+    ppd = pp + '/'                # for links built as {ppd}slug/ (no doubled or missing slash)
     t = e['title']; nice = date_nice(d); dow = d.strftime('%A')
     today = dt.date.today()
     dd = (d.date() - today).days
@@ -639,13 +641,13 @@ def _variant_body(kind, e, d, pp):
     cfg = json.dumps({'kind': e['kind'], 'y': d.year, 'm': d.month, 'd': d.day,
                       'utc': e.get('utc'), 'title': t, 'dateNice': nice})
     rel = related_events(e, 6)
-    cards = ''.join(f'''<a class="card" href="{pp}{r['slug']}/"><span class="card-cat">{CATS[r['category']]['icon']} {CATS[r['category']]['name']}</span>
+    cards = ''.join(f'''<a class="card" href="{ppd}{r['slug']}/"><span class="card-cat">{CATS[r['category']]['icon']} {CATS[r['category']]['name']}</span>
       <b>{esc(r['title'])}</b><span class="card-date">{date_nice(r['dt'])}</span></a>''' for r in rel)
 
     return head(title, desc, f'{SITE}/{slug}/', f'/og/{slug}.png', ldb, pp, False) + nav_links(pp) + f'''</nav>
 </header>
 <main id="main">
-<nav class="crumbs"><a href="{pp}">Home</a> › <a href="{pp}{e['category']}/">{CATS[e['category']]['name']}</a> › <a href="{pp}{slug}/">{esc(t)}</a> › <span>{kind.capitalize()}</span></nav>
+<nav class="crumbs"><a href="{ppd}">Home</a> › <a href="{ppd}{e['category']}/">{CATS[e['category']]['name']}</a> › <a href="{ppd}{slug}/">{esc(t)}</a> › <span>{kind.capitalize()}</span></nav>
 <h1>{esc(_variant_title_desc(kind, e, d)[0])}</h1>
 <section class="hero" data-cat="{e['category']}">
   <div class="cd">
@@ -679,7 +681,7 @@ def _variant_body(kind, e, d, pp):
 <section class="cards">{cards}</section>
 </main>
 <script>window.EVENT={cfg};</script>
-<script src="{pp}assets/site.js" defer></script>
+<script src="{ppd}assets/site.js" defer></script>
 ''' + footer(pp)
 
 
@@ -706,7 +708,7 @@ def when_is_page(e):
     title, desc = _variant_title_desc('when', e, d)
     cfg = json.dumps({'kind': e['kind'], 'y': d.year, 'm': d.month, 'd': d.day,
                       'utc': e.get('utc'), 'title': t, 'dateNice': nice})
-    pp = '../../'
+    pp = '../..'  # head()/nav_links()/cards add their own '/'; '../../' produced '../..//x' links
     rel = related_events(e, 6)
     cards = ''.join(f'''<a class="card" href="{pp}/{r['slug']}/"><span class="card-cat">{CATS[r['category']]['icon']} {CATS[r['category']]['name']}</span>
       <b>{esc(r['title'])}</b><span class="card-date">{date_nice(r['dt'])}</span></a>''' for r in rel)
