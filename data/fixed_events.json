@@ -1237,7 +1237,9 @@
         "Thursday, December 24, 2026. It is the last full shopping day before Christmas Day, and we track it on a separate Christmas Eve 2026 countdown."
       ]
     ],
-    "meta_desc": "How many days until Christmas 2026? See the live countdown to Friday, December 25, 2026, with days, hours, minutes and seconds."
+    "meta_desc": "How many days until Christmas 2026? See the live countdown to Friday, December 25, 2026, with days, hours, minutes and seconds.",
+    "seo_title": "How Many Days Until Christmas 2026? Live Countdown",
+    "seo_h1": "How Many Days Until Christmas 2026?"
   },
   {
     "slug": "christmas-day-2027",
@@ -3645,8 +3647,8 @@
     "category": "movies",
     "kind": "date",
     "date": "2026-12-18",
-    "seo_title": "How Many Days Until Avengers: Doomsday? Live Countdown",
-    "meta_desc": "How many days until Avengers: Doomsday on December 18, 2026? Follow the live countdown in your time zone, plus the confirmed release date and key details.",
+    "seo_title": "How Many Days Until Avengers Doomsday? (2026)",
+    "meta_desc": "How many days until Avengers Doomsday? The release date is December 18, 2026. Follow the live countdown in your time zone.",
     "desc": [
       "How many days until Avengers: Doomsday? Marvel's official movie listing currently gives Friday, December 18, 2026, as the theatrical release date. The live countdown above calculates the time remaining in your local time zone and updates every second. Release dates can vary by market and may change.",
       "Avengers: Doomsday is currently scheduled for the same date as Dune: Part Three. The two films' showtimes and screen formats will depend on local cinema schedules; check your cinema's listings closer to release.",
@@ -3705,7 +3707,8 @@
         "Where can I watch Avengers: Doomsday?",
         "The film is currently listed for an exclusive theatrical release on December 18, 2026. A Disney+ streaming date has not been announced."
       ]
-    ]
+    ],
+    "seo_h1": "How Many Days Until Avengers Doomsday?"
   },
   {
     "slug": "dune-part-three",
@@ -3817,7 +3820,10 @@
         "Follows Avengers: Doomsday"
       ]
     ],
-    "tagline": "Expected Friday, December 17, 2027"
+    "tagline": "Expected Friday, December 17, 2027",
+    "seo_title": "How Many Days Till Avengers Secret Wars? (2027)",
+    "meta_desc": "How many days till Avengers Secret Wars? Current listings show December 17, 2027; the date is expected and may change. Track the countdown.",
+    "seo_h1": "How Many Days Till Avengers Secret Wars?"
   },
   {
     "slug": "avatar-4",
