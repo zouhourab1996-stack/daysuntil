@@ -1402,7 +1402,7 @@ if os.path.isfile(_ads_source):
     with open(_ads_source, encoding='utf-8') as _src, open(os.path.join(OUT, 'ads.txt'), 'w', encoding='utf-8') as _dst:
         _dst.write(_src.read())
 
-open(os.path.join(OUT, INDEXNOW_KEY + '.txt'), 'w').write(INDEXNOW_KEY)
+open(os.path.join(OUT, 'KEY.txt'), 'w').write(INDEXNOW_KEY)
 open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
 
 # Keep the genuinely useful About page indexable. Privacy, disclosure, contact and terms
