@@ -355,8 +355,15 @@ def event_page(e):
     # FAQ and breadcrumb markup match the visible page content. These are evergreen
     # countdown/reference pages, not venue-based event listings, so avoid incomplete
     # Event rich-result markup that would require a real event location.
-    ld_block = ('<script type="application/ld+json">' + ld + '</script>\n'
-                '<script type="application/ld+json">' + ld_crumb + '</script>')
+    event_ld = ''
+    if slug in ('avengers-doomsday', 'christmas-day-2026', 'avengers-secret-wars'):
+        event_data = {'@context': 'https://schema.org', '@type': 'Event',
+                      'name': e['title'], 'startDate': d.date().isoformat(),
+                      'eventStatus': 'https://schema.org/EventScheduled',
+                      'description': (e.get('desc') or [''])[0]}
+        event_ld = '\\n<script type="application/ld+json">' + json.dumps(event_data) + '</script>'
+    ld_block = ('<script type="application/ld+json">' + ld + '</script>\\n'
+                '<script type="application/ld+json">' + ld_crumb + '</script>' + event_ld)
 
     cfg = json.dumps({'kind': e['kind'], 'y': d.year, 'm': d.month, 'd': d.day,
                       'utc': e.get('utc'), 'title': e['title'], 'dateNice': date_nice(d)})
