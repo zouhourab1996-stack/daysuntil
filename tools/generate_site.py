@@ -8,7 +8,7 @@ DATA = os.path.join(ROOT, 'data')
 OUT = os.path.join(ROOT, 'docs')
 SITE = 'https://daysuntil.bond'
 BRAND = 'daysuntil.bond'
-INDEXNOW_KEY = 'd91f4c7b2a8e6350f1c9d8a4b7e2f6c3'
+INDEXNOW_KEY = 'f362da76fdcba64a30ed897e2db67d11'
 
 # SEO intent split: category pages serve live countdown navigation; editorial guides target detailed calendar queries.
 CATS = {
