@@ -145,6 +145,23 @@ def date_nice(d, with_year=True):
     s = d.strftime('%A, %B ') + str(d.day)
     return s + f', {d.year}' if with_year else s
 
+def _day_label(dd):
+    # Static, crawler/AI-visible fallback computed at build time (2026-12-31 fix).
+    # site.js overwrites it live in the browser, so it can never mislead a visitor;
+    # without it, no-JS readers and AI crawlers saw an empty card / a dash.
+    if dd > 1: return f'in {dd:,} days'
+    if dd == 1: return 'in 1 day'
+    if dd == 0: return 'today'
+    if dd == -1: return '1 day ago'
+    return f'{abs(dd):,} days ago'
+
+def _static_chips(today, target):
+    # (weeks, weekdays, weekend days, months) between today and target, either direction.
+    a, b = (today, target) if target >= today else (target, today)
+    days = (b - a).days
+    wd = sum(1 for i in range(1, days + 1) if (a + dt.timedelta(days=i)).weekday() < 5)
+    return (f'{days / 7:.1f}', f'{wd:,}', f'{days - wd:,}', f'{days / 30.44:.1f}')
+
 def esc(s):
     s = str(s)
     return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
@@ -265,7 +282,7 @@ def footer(pp='..'):
     <div><b>Site</b><a href="{pp}/about/">About</a><a href="{pp}/privacy/">Privacy policy</a><a href="{pp}/contact/">Contact</a><a href="{pp}/terms/">Terms of use</a><a href="{pp}/disclosure/">Advertising disclosure</a></div>
   </div>
   <p>Sky calendar blog: <a href="https://propheticguidance2026.blogspot.com/">Prophetic Guidance 2026 – Moon Phases, Astrology Seasons &amp; Sky Calendar</a></p>
-  <p class="tiny">© 2026 {BRAND}. Countdowns run in your local time zone. Dates marked "expected" depend on moon sighting and may shift by a day.</p>
+  <p class="tiny">© {dt.date.today().year} {BRAND}. Countdowns run in your local time zone. Dates marked "expected" depend on moon sighting and may shift by a day.</p>
 </footer>
 </body></html>'''
 
@@ -332,32 +349,40 @@ def event_page(e):
     dd = (d.date() - today).days
     # Keep title and description evergreen: live day-count snapshots become stale
     # between deployments. The on-page counter provides the changing number.
-    title_tag = e.get('seo_title') or fit_title(e, dd)
-    # Custom meta description for high-impression pages (GSC data-driven)
-    if e.get("meta_desc"):
+    # A past event must not keep its pre-event "How many days until…?" title,
+    # meta description, H1 or FAQ (stale SERP snippet + wrong GEO answer).
+    title_tag = fit_title(e, dd) if dd < 0 else (e.get('seo_title') or fit_title(e, dd))
+    if e.get("meta_desc") and dd >= 0:
         desc = e["meta_desc"]
     else:
         desc = fit_desc(e, d, dd)
-    if dd >= 0:
-        # The live countdown already exposes days, weeks and weekdays. Avoid embedding a
-        # build-date snapshot here: it becomes stale between deployments.
-        glance_html = '<p class="cd-status">The live counter above updates every second in your local time zone. The date and weekday are shown in the event details.</p>'
+    asof = date_nice(today)
+    if dd > 0:
+        glance_html = (f'<p class="cd-status">As of {asof}, that is <b>{dd:,} day'
+                       f'{"s" if dd != 1 else ""}</b> to go. The live counter above '
+                       'updates every second in your local time zone.</p>')
+    elif dd == 0:
+        glance_html = f'<p class="cd-status">{esc(e["title"])} is today, {date_nice(d)}. The live counter above updates every second in your local time zone.</p>'
     else:
-        glance_html = ''
-    faq = e.get('faq') or [
-        (f'How many days until {e["title"]}?', f'{e["title"]} falls on {date_nice(d)}. The live countdown at the top of this page shows the exact days, hours and minutes remaining from this very moment, in your time zone.'),
-        (f'What date is {e["title"]}?', f'{e["title"]} is on {date_nice(d)} — a {d.strftime("%A")}.'),
-        (f'How many weeks until {e["title"]}?', 'The counter on this page converts the remaining time to weeks, days, hours and seconds automatically, so the answer is always current no matter when you visit.'),
-    ]
-    ld = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage',
-                     'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]})
+        glance_html = (f'<p class="cd-status">As of {asof}, {esc(e["title"])} was '
+                       f'<b>{abs(dd):,} day{"s" if abs(dd) != 1 else ""} ago</b>. '
+                       'The counter above now counts up from the date.</p>')
+    if dd < 0:
+        faq = [(f'When was {e["title"]}?', f'{e["title"]} was on {date_nice(d)} — a {d.strftime("%A")}.'),
+               (f'How many days ago was {e["title"]}?', f'As of {asof}, {e["title"]} was {abs(dd):,} days ago. The counter at the top of this page counts up from {date_nice(d)} in your time zone.')]
+        faq += [(q, a) for q, a in (e.get('faq') or [])
+                if 'how many days until' not in q.lower() and 'how many weeks until' not in q.lower()]
+    else:
+        faq = e.get('faq') or [
+            (f'How many days until {e["title"]}?', f'{e["title"]} falls on {date_nice(d)} — {dd:,} days from {asof}. The live countdown at the top of this page shows the exact days, hours and minutes remaining from this very moment, in your time zone.'),
+            (f'What date is {e["title"]}?', f'{e["title"]} is on {date_nice(d)} — a {d.strftime("%A")}.'),
+            (f'How many weeks until {e["title"]}?', 'The counter on this page converts the remaining time to weeks, days, hours and seconds automatically, so the answer is always current no matter when you visit.'),
+        ]
     ld_crumb = breadcrumb_ld([('Home', SITE + '/'), (CATS[cat]['name'], f'{SITE}/{cat}/'), (e['title'], f'{SITE}/{slug}/')])
     # These are evergreen countdown/reference pages, not hosted event listings.
     # Do not emit Schema.org Event markup: there is no genuine venue or virtual
     # attendance location to publish. FAQPage + BreadcrumbList remain valid.
     event_ld = ''
-    ld_block = ('<script type="application/ld+json">' + ld + '</script>\\n'
-                '<script type="application/ld+json">' + ld_crumb + '</script>' + event_ld)
 
     cfg = json.dumps({'kind': e['kind'], 'y': d.year, 'm': d.month, 'd': d.day,
                       'utc': e.get('utc'), 'title': e['title'], 'dateNice': date_nice(d)})
@@ -378,10 +403,15 @@ def event_page(e):
     if deep.get('faq'):
         faq = faq + [(q, a) for q, a in deep['faq']]
     faq_html = ''.join(f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in faq)
+    # FAQ schema is built AFTER the deep-content FAQ merge so schema == visible FAQ.
+    ld = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage',
+                     'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]})
+    ld_block = ('<script type="application/ld+json">' + ld + '</script>\n'
+                '<script type="application/ld+json">' + ld_crumb + '</script>' + event_ld)
 
     related = related_events(e)
     rel = ''.join(f'''<a class="card" href="../{r['slug']}/"><span class="card-cat">{CATS[r['category']]['icon']} {CATS[r['category']]['name']}</span>
-      <b>{esc(r['title'])}</b><span class="card-date">{date_nice(r['dt'])}</span><span class="card-days" data-ms="{r['ms']}"></span></a>''' for r in related)
+      <b>{esc(r['title'])}</b><span class="card-date">{date_nice(r['dt'])}</span><span class="card-days" data-ms="{r['ms']}">{_day_label((r['dt'].date() - today).days)}</span></a>''' for r in related)
 
     evdeep = event_deep_html(e, '..')
     indexable = slug in INDEXABLE
@@ -389,27 +419,28 @@ def event_page(e):
     if canonical_target not in INDEXABLE:
         canonical_target = slug
     canonical = f'{SITE}/{slug}/' if indexable else f'{SITE}/{canonical_target}/'
+    _wk, _wd, _we, _mo = _static_chips(today, d.date())
     return head(title_tag, desc, canonical, f'/og/{slug}.png', ld_block, '..', indexable) + nav_links('..') + f'''</nav>
 </header>
 <main id="main">
 <nav class="crumbs"><a href="../">Home</a> › <a href="../{cat}/">{CATS[cat]['name']}</a> › <span>{esc(e['title'])}</span></nav>
-<h1>{esc(e.get('seo_h1') or f"How Many Days Until {e['title']}?")}</h1>
+<h1>{esc(f"When Was {e['title']}?" if dd < 0 else (e.get('seo_h1') or f"How Many Days Until {e['title']}?"))}</h1>
 <section class="hero" data-cat="{cat}">
   <div class="cd">
-    <div class="cd-days"><span id="cd-d">–</span><small>days</small></div>
+    <div class="cd-days"><span id="cd-d">{abs(dd):,}</span><small>days</small></div>
     <div class="cd-grid">
       <div><b id="cd-h">–</b><small>hours</small></div>
       <div><b id="cd-m">–</b><small>minutes</small></div>
       <div><b id="cd-s">–</b><small>seconds</small></div>
     </div>
-    <p class="cd-status" id="cd-status">{esc(e['title'])} falls on {date_nice(d)}.</p>
+    <p class="cd-status" id="cd-status">{esc(e['title'])} {'was on' if dd < 0 else 'falls on'} {date_nice(d)} — {_day_label(dd)} as of {asof}.</p>
     {glance_html}
   </div>
   <div class="chips">
-    <span class="chip">📅 <b id="ch-weeks">–</b> weeks</span>
-    <span class="chip">💼 <b id="ch-wd">–</b> weekdays</span>
-    <span class="chip">🛌 <b id="ch-we">–</b> weekend days</span>
-    <span class="chip">🗓️ <b id="ch-months">–</b> months (approx)</span>
+    <span class="chip">📅 <b id="ch-weeks">{_wk}</b> weeks</span>
+    <span class="chip">💼 <b id="ch-wd">{_wd}</b> weekdays</span>
+    <span class="chip">🛌 <b id="ch-we">{_we}</b> weekend days</span>
+    <span class="chip">🗓️ <b id="ch-months">{_mo}</b> months (approx)</span>
   </div>
 </section>
 {AD_LB}<figure class="hero-img"><img src="../og/{slug}.png" alt="{esc(e['title'])} countdown preview" loading="eager" fetchpriority="high" decoding="async" width="1200" height="630"></figure>
@@ -448,7 +479,7 @@ def related_events(e, n=6):
 
 def card_html(e, pp=''):
     return f'''<a class="card" href="{pp}{e['slug']}/"><span class="card-cat">{CATS[e['category']]['icon']} {CATS[e['category']]['name']}</span>
-      <b>{esc(e['title'])}</b><span class="card-date">{date_nice(e['dt'])}</span><span class="card-days" data-ms="{e['ms']}"></span></a>'''
+      <b>{esc(e['title'])}</b><span class="card-date">{date_nice(e['dt'])}</span><span class="card-days" data-ms="{e['ms']}">{_day_label((e['dt'].date() - dt.date.today()).days)}</span></a>'''
 
 # ------------------------------------------------------------------ variants
 # days.to outranks every countdown site on identical dates because it publishes a
@@ -652,7 +683,7 @@ def _variant_body(kind, e, d, pp):
 <h1>{esc(_variant_title_desc(kind, e, d)[0])}</h1>
 <section class="hero" data-cat="{e['category']}">
   <div class="cd">
-    <div class="cd-days"><span id="cd-d">–</span><small>days</small></div>
+    <div class="cd-days"><span id="cd-d">{abs(dd):,}</span><small>days</small></div>
     <div class="cd-grid">
       <div><b id="cd-h">–</b><small>hours</small></div>
       <div><b id="cd-m">–</b><small>minutes</small></div>
@@ -661,10 +692,10 @@ def _variant_body(kind, e, d, pp):
     <p class="cd-status" id="cd-status">{esc(t)} falls on {nice}.</p>
   </div>
   <div class="chips">
-    <span class="chip">📅 <b id="ch-weeks">–</b> weeks</span>
-    <span class="chip">💼 <b id="ch-wd">–</b> weekdays</span>
-    <span class="chip">🛌 <b id="ch-we">–</b> weekend days</span>
-    <span class="chip">🗓️ <b id="ch-months">–</b> months (approx)</span>
+    <span class="chip">📅 <b id="ch-weeks">{_static_chips(today, d.date())[0]}</b> weeks</span>
+    <span class="chip">💼 <b id="ch-wd">{_static_chips(today, d.date())[1]}</b> weekdays</span>
+    <span class="chip">🛌 <b id="ch-we">{_static_chips(today, d.date())[2]}</b> weekend days</span>
+    <span class="chip">🗓️ <b id="ch-months">{_static_chips(today, d.date())[3]}</b> months (approx)</span>
   </div>
 </section>
 {_variant_nav(e, pp)}
@@ -720,7 +751,7 @@ def when_is_page(e):
 <h1>When Is {esc(t)}?</h1>
 <section class="hero" data-cat="{e['category']}">
   <div class="cd">
-    <div class="cd-days"><span id="cd-d">–</span><small>days</small></div>
+    <div class="cd-days"><span id="cd-d">{abs(dd):,}</span><small>days</small></div>
     <div class="cd-grid">
       <div><b id="cd-h">–</b><small>hours</small></div>
       <div><b id="cd-m">–</b><small>minutes</small></div>
@@ -862,7 +893,7 @@ CAT_DEEP = {
          'It can. A full Moon near the radiant cuts the visible count substantially, which is why the '
          'same shower is excellent one year and disappointing the next.'),
         ('When is the next meteor shower in 2026?',
-         'The Geminids are expected to peak around December 13–14, 2026, followed by the Ursids around December 22. Check the individual event guides for the listed peak and local observing notes.'),
+         'The next major shower is the Quadrantids around January 3–4, 2027, followed by the Lyrids around April 21–22, 2027. Check the individual event guides for the listed peak and local observing notes.'),
         ('What is the meteor shower schedule for 2027?',
          'The major annual showers include the Quadrantids in January, Lyrids in April, Eta Aquariids in May, Perseids in August, Orionids in October, Leonids in November and Geminids in December. Exact peak hours and local dates vary by year and time zone.'),
         ('Where should I look to see meteors?',
@@ -1068,7 +1099,7 @@ def event_deep_html(e, pp):
     return out
 
 
-CAT_EXTRA = {'meteor-showers': '<section class="prose"><h2>Meteor shower schedule this year: what is coming next?</h2>\n<p>This page is the live meteor shower schedule for observers planning ahead. The countdowns above show the next listed peaks; the dates below are planning windows, not guarantees that every location will see the same number of meteors. The best local night can shift with the exact peak time, time zone, radiant altitude, weather and Moonrise.</p>\n<p>For exact dates and times of upcoming moon phases, eclipses and meteor showers in cities worldwide, see the <a href="https://propheticguidance2026.blogspot.com/">Prophetic Guidance 2026 sky calendar</a>.</p>\n<h3>Remaining major showers in 2026</h3><ul><li><b>Geminids — December 13–14, 2026:</b> usually one of the year\'s strongest showers. Check the <a href="/geminids-2026/">Geminids 2026 countdown and guide</a> before observing.</li><li><b>Ursids — around December 22, 2026:</b> a smaller December shower; see the <a href="/ursids-2026/">Ursids 2026 guide</a>.</li></ul>\n<h3>Major meteor shower dates in 2027</h3><ul><li><a href="/quadrantids-2027/">Quadrantids</a> — January 3–4</li><li><a href="/lyrids-2027/">Lyrids</a> — April 21–22</li><li><a href="/eta-aquariids-2027/">Eta Aquariids</a> — May 5–6</li><li><a href="/perseids-2027/">Perseids</a> — August 12–13</li><li><a href="/orionids-2027/">Orionids</a> — October 21–22</li><li><a href="/leonids-2027/">Leonids</a> — November 17–18</li><li><a href="/geminids-2027/">Geminids</a> — December 13–14</li></ul>\n<p>For the complete 2027 planning table—including the Southern Delta Aquariids, lunar conditions and shower-by-shower observing notes—open our <a href="/meteor-shower-calendar-2027/">2027 meteor shower calendar</a>. For the wider 2026–2027 schedule, including active windows and practical advice, see the <a href="/meteor-shower-schedule-2026-2027/">detailed meteor shower schedule</a>.</p>\n<h2>How to read a meteor shower peak date</h2><p>A listed peak is the predicted maximum of a stream, usually expressed in Universal Time. It is not a promise of a fixed number of meteors per hour. The quoted zenithal hourly rate (ZHR) assumes a dark, clear sky and a radiant directly overhead; real observers usually see fewer. A broad shower can be worth watching on the nights before and after its maximum, while a sharp shower such as the Quadrantids can be much more sensitive to the exact hour.</p>\n<h2>Quick viewing checklist</h2><ol><li>Choose a dark location away from streetlights and give your eyes 20–30 minutes to adapt.</li><li>Check the Moon phase and local moonrise/moonset; bright moonlight hides faint meteors.</li><li>Look at a wide area of sky rather than staring directly at the radiant.</li><li>For most showers, plan for after midnight toward dawn, but check the shower-specific guide and local radiant height.</li><li>Use your eyes, not a telescope. Bring warm clothing, patience and a clear view of the horizon.</li></ol>\n<h2>Why the same meteor shower looks different around the world</h2><p>The Earth crosses the same debris stream, but the radiant rises at different times and reaches different heights depending on latitude. The peak also occurs at one instant worldwide, which can fall on different local calendar dates. That is why this schedule gives approximate peak nights and links to individual guides instead of promising identical viewing conditions everywhere.</p></section>', 'gaming': '<h2>How we decide a release date is real</h2>\n<p>A date earns a place on this site when it comes from the publisher directly — a dated trailer, a\nfinancial filing, or a store listing the publisher controls. A date found only on a retailer page or\nin a rumour round-up does not, because those are wrong often enough to be worse than useless. Where a\ntitle has both a confirmed date and an earlier one it has since missed, we count to the confirmed one\nand say which is which.</p>\n<p>Unlock times are the other half of the question and work differently. Most launches unlock at a\nstated global moment, which lands at a different local hour depending on where you are counting from,\nso two people can be counting to the same instant and see it fall on different days.</p>', 'movies': '<h2>How we decide a theatrical date is real</h2>\n<p>We take a date from the studio or the distributor, not from a listing aggregator. A dated trailer,\na press release or exhibition material counts; a cinema chain page does not, because those are\nprovisional until the studio confirms. Studios also move dates to avoid colliding with a competing\nrelease, which is why a film can shift twice in a year without anything having gone wrong in\nproduction.</p>\n<p>Territory is the part people miss. A "global release" is the exception rather than the rule, and\nmost films open in some markets a week or two before or after the domestic date. If you are counting\ndown outside the film\'s home market, check the local date before trusting the countdown.</p>', 'sports': '<h2>Why these are the most reliable dates here</h2>\n<p>A major final or an opening ceremony is fixed by contract and broadcast deal years ahead — a host\ncity is awarded, a venue is booked, and television rights are sold against specific dates. That makes\nsporting fixtures considerably firmer than anything else on this site, including astronomical events,\nwhich shift by minutes as the calculations are refined.</p>\n<p>The one thing that does move is the start time, and it moves for television rather than for sport:\nbroadcasters shift kickoff to suit their audience, sometimes by several hours. So the date you are\ncounting down to is stable, and the hour you need to be free is not. If the fixture matters, confirm\nthe local start time closer to the day.</p>'}
+CAT_EXTRA = {'meteor-showers': '<section class="prose"><h2>Meteor shower schedule this year: what is coming next?</h2>\n<p>This page is the live meteor shower schedule for observers planning ahead. The countdowns above show the next listed peaks; the dates below are planning windows, not guarantees that every location will see the same number of meteors. The best local night can shift with the exact peak time, time zone, radiant altitude, weather and Moonrise.</p>\n<p>For exact dates and times of upcoming moon phases, eclipses and meteor showers in cities worldwide, see the <a href="https://propheticguidance2026.blogspot.com/">Prophetic Guidance 2026 sky calendar</a>.</p>\n<h3>Next major shower</h3><ul><li><b>Quadrantids — January 3–4, 2027:</b> a sharp, short peak; see the <a href="/quadrantids-2027/">Quadrantids 2027 countdown and guide</a> before observing.</li></ul>\n<h3>Major meteor shower dates in 2027</h3><ul><li><a href="/quadrantids-2027/">Quadrantids</a> — January 3–4</li><li><a href="/lyrids-2027/">Lyrids</a> — April 21–22</li><li><a href="/eta-aquariids-2027/">Eta Aquariids</a> — May 5–6</li><li><a href="/perseids-2027/">Perseids</a> — August 12–13</li><li><a href="/orionids-2027/">Orionids</a> — October 21–22</li><li><a href="/leonids-2027/">Leonids</a> — November 17–18</li><li><a href="/geminids-2027/">Geminids</a> — December 13–14</li></ul>\n<p>For the complete 2027 planning table—including the Southern Delta Aquariids, lunar conditions and shower-by-shower observing notes—open our <a href="/meteor-shower-calendar-2027/">2027 meteor shower calendar</a>. For the wider 2026–2027 schedule, including active windows and practical advice, see the <a href="/meteor-shower-schedule-2026-2027/">detailed meteor shower schedule</a>.</p>\n<h2>How to read a meteor shower peak date</h2><p>A listed peak is the predicted maximum of a stream, usually expressed in Universal Time. It is not a promise of a fixed number of meteors per hour. The quoted zenithal hourly rate (ZHR) assumes a dark, clear sky and a radiant directly overhead; real observers usually see fewer. A broad shower can be worth watching on the nights before and after its maximum, while a sharp shower such as the Quadrantids can be much more sensitive to the exact hour.</p>\n<h2>Quick viewing checklist</h2><ol><li>Choose a dark location away from streetlights and give your eyes 20–30 minutes to adapt.</li><li>Check the Moon phase and local moonrise/moonset; bright moonlight hides faint meteors.</li><li>Look at a wide area of sky rather than staring directly at the radiant.</li><li>For most showers, plan for after midnight toward dawn, but check the shower-specific guide and local radiant height.</li><li>Use your eyes, not a telescope. Bring warm clothing, patience and a clear view of the horizon.</li></ol>\n<h2>Why the same meteor shower looks different around the world</h2><p>The Earth crosses the same debris stream, but the radiant rises at different times and reaches different heights depending on latitude. The peak also occurs at one instant worldwide, which can fall on different local calendar dates. That is why this schedule gives approximate peak nights and links to individual guides instead of promising identical viewing conditions everywhere.</p></section>', 'gaming': '<h2>How we decide a release date is real</h2>\n<p>A date earns a place on this site when it comes from the publisher directly — a dated trailer, a\nfinancial filing, or a store listing the publisher controls. A date found only on a retailer page or\nin a rumour round-up does not, because those are wrong often enough to be worse than useless. Where a\ntitle has both a confirmed date and an earlier one it has since missed, we count to the confirmed one\nand say which is which.</p>\n<p>Unlock times are the other half of the question and work differently. Most launches unlock at a\nstated global moment, which lands at a different local hour depending on where you are counting from,\nso two people can be counting to the same instant and see it fall on different days.</p>', 'movies': '<h2>How we decide a theatrical date is real</h2>\n<p>We take a date from the studio or the distributor, not from a listing aggregator. A dated trailer,\na press release or exhibition material counts; a cinema chain page does not, because those are\nprovisional until the studio confirms. Studios also move dates to avoid colliding with a competing\nrelease, which is why a film can shift twice in a year without anything having gone wrong in\nproduction.</p>\n<p>Territory is the part people miss. A "global release" is the exception rather than the rule, and\nmost films open in some markets a week or two before or after the domestic date. If you are counting\ndown outside the film\'s home market, check the local date before trusting the countdown.</p>', 'sports': '<h2>Why these are the most reliable dates here</h2>\n<p>A major final or an opening ceremony is fixed by contract and broadcast deal years ahead — a host\ncity is awarded, a venue is booked, and television rights are sold against specific dates. That makes\nsporting fixtures considerably firmer than anything else on this site, including astronomical events,\nwhich shift by minutes as the calculations are refined.</p>\n<p>The one thing that does move is the start time, and it moves for television rather than for sport:\nbroadcasters shift kickoff to suit their audience, sometimes by several hours. So the date you are\ncounting down to is stable, and the hour you need to be free is not. If the fixture matters, confirm\nthe local start time closer to the day.</p>'}
 
 
 def category_page(cat):
@@ -1200,7 +1231,7 @@ def custom_countdown_page():
 
 
 def home_page():
-    TRENDING = ['black-friday-2026', 'christmas-day-2026', 'avengers-doomsday', 'dune-part-three', 'new-year-2027', 'ramadan-2027']
+    TRENDING = ['new-year-2027', 'chinese-new-year-2027', 'ramadan-2027', 'eid-al-fitr-2027', 'eid-al-adha-2027', 'christmas-day-2027']
     by_slug = {e['slug']: e for e in events}
     trend = ''.join(card_html(by_slug[s]) for s in TRENDING if s in by_slug and by_slug[s]['ms'] > dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
     upcoming = [e for e in events if e['slug'] in INDEXABLE and e['ms'] > dt.datetime.now(dt.timezone.utc).timestamp() * 1000][:12]
@@ -1210,7 +1241,7 @@ def home_page():
         f'<a class="card" href="/{slug}/"><span class="card-cat">📚 Planning guide</span><b>{title}</b><span class="card-date">{summary}</span></a>'
         for slug, title, summary in [
             ('meteor-showers', 'Meteor Shower Schedule 2026–2027', 'Peak dates, Moon conditions and practical viewing tips'),
-            ('days-left-in-2026', 'How many days are left in 2026?', 'Calendar days, weekdays and US federal holidays'),
+            ('days-left-in-2026', 'How many days are left in 2026?', 'Calendar days, weekdays and US federal holidays') if dt.date.today().year == 2026 else ('eid-al-fitr-2027', 'When is Eid al-Fitr 2027?', 'Expected date, moon-sighting note and live countdown'),
             ('days-in-2027', 'How many days are in 2027?', 'A month-by-month calendar and weekday breakdown'),
             ('countdown-time-zone-guide', 'Why countdowns differ by one day', 'Time zones and counting conventions explained'),
             ('new-year-2027', 'How many days until 2027?', 'Live countdown, time zones and how to count the days'),
@@ -1369,6 +1400,7 @@ FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect wid
 import articles as _articles
 # Written by hand, no generator code: only listed here so the sitemap and the home page reach them.
 STATIC_ARTICLES = [
+    ('meteor-shower-calendar-2027', 'Meteor Shower Calendar 2027', 'Peak dates, Moonlight and viewing tips'),
     ('days-in-2027', 'How many days are in 2027?', 'The full year breakdown: weekdays, weekends, every month'),
     ('why-daysuntil-beats-every-other-site', 'Why our counts differ from other countdown sites', 'Days, sleeps, weekdays and weeks explained'),
     ('countdown-time-zone-guide', 'Why countdowns differ by one day', 'Time zones, counting conventions and the reliable way to check a date'),

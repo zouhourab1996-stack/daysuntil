@@ -89,6 +89,13 @@ def aliases():
             pairs[f'days-until-{alias}'] = nxt[base]
             pairs[f'how-many-days-until-{alias}'] = nxt[base]
             pairs.setdefault(alias, nxt[base])
+    # Same-day duplicate: /new-years-day-YYYY/ is noindex with canonical to
+    # /new-year-YYYY/, so stubs must land on the canonical owner directly,
+    # not chain through the noindex page.
+    for alias, slug in list(pairs.items()):
+        m = re.match(r'new-years-day-(\d{4})$', slug)
+        if m:
+            pairs[alias] = f'new-year-{m.group(1)}'
     return pairs
 
 
