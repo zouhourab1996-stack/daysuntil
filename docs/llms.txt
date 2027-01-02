@@ -1,0 +1,51 @@
+# Days Until (daysuntil.bond)
+
+> Live countdowns answering "how many days until" a date or event, with the exact
+> date, day of week, weeks, weekdays, weekend days and sleeps remaining. Counts are
+> computed in the visitor time zone; dates marked "expected" depend on moon sighting.
+
+Counts below are as of 2027-01-02.
+
+## Key pages
+- [Homepage](https://daysuntil.bond/): upcoming countdowns and search
+- [Create a countdown](https://daysuntil.bond/create-countdown/): custom countdown to any date
+- [Meteor Shower Calendar 2027](https://daysuntil.bond/meteor-shower-calendar-2027/): peak dates and viewing tips
+- [Days in 2027](https://daysuntil.bond/days-in-2027/): weekdays, weekends and months in 2027
+- [Countdown time-zone guide](https://daysuntil.bond/countdown-time-zone-guide/): why counts differ by one day
+
+## Upcoming events
+- [Quadrantids 2027](https://daysuntil.bond/quadrantids-2027/): 2027-01-03, in 1 day
+- [Orthodox Christmas 2027](https://daysuntil.bond/orthodox-christmas-2027/): 2027-01-07, in 5 days
+- [MLK Day 2027](https://daysuntil.bond/mlk-day-2027/): 2027-01-18, in 16 days
+- [Chinese New Year 2027](https://daysuntil.bond/chinese-new-year-2027/): 2027-02-06, in 35 days
+- [Annular Solar Eclipse February 6, 2027](https://daysuntil.bond/annular-solar-eclipse-february-2027/): 2027-02-06, in 35 days
+- [Ramadan 2027 (expected)](https://daysuntil.bond/ramadan-2027/): 2027-02-08, in 37 days
+- [Mardi Gras 2027](https://daysuntil.bond/mardi-gras-2027/): 2027-02-09, in 38 days
+- [Valentine's Day 2027](https://daysuntil.bond/valentines-day-2027/): 2027-02-14, in 43 days
+- [Super Bowl LXI (2027)](https://daysuntil.bond/super-bowl-lxi/): 2027-02-14, in 43 days
+- [Presidents' Day 2027](https://daysuntil.bond/presidents-day-2027/): 2027-02-15, in 44 days
+- [International Women's Day 2027](https://daysuntil.bond/international-womens-day-2027/): 2027-03-08, in 65 days
+- [Eid al-Fitr 2027 (expected)](https://daysuntil.bond/eid-al-fitr-2027/): 2027-03-09, in 66 days
+- [Daylight Saving Starts (US) 2027](https://daysuntil.bond/daylight-saving-starts-us-2027/): 2027-03-14, in 71 days
+- [St. Patrick's Day 2027](https://daysuntil.bond/st-patricks-day-2027/): 2027-03-17, in 74 days
+- [First Day of Spring 2027](https://daysuntil.bond/spring-2027/): 2027-03-20, in 77 days
+- [Good Friday 2027](https://daysuntil.bond/good-friday-2027/): 2027-03-26, in 83 days
+- [Easter 2027](https://daysuntil.bond/easter-2027/): 2027-03-28, in 85 days
+- [April Fools' Day 2027](https://daysuntil.bond/april-fools-day-2027/): 2027-04-01, in 89 days
+- [Earth Day 2027](https://daysuntil.bond/earth-day-2027/): 2027-04-22, in 110 days
+- [Lyrids 2027](https://daysuntil.bond/lyrids-2027/): 2027-04-22, in 110 days
+- [Cinco de Mayo 2027](https://daysuntil.bond/cinco-de-mayo-2027/): 2027-05-05, in 123 days
+- [Mother's Day 2027](https://daysuntil.bond/mothers-day-2027/): 2027-05-09, in 127 days
+- [Eid al-Adha 2027 (expected)](https://daysuntil.bond/eid-al-adha-2027/): 2027-05-16, in 134 days
+- [Memorial Day 2027](https://daysuntil.bond/memorial-day-2027/): 2027-05-31, in 149 days
+- [Juneteenth 2027](https://daysuntil.bond/juneteenth-2027/): 2027-06-19, in 168 days
+- [Father's Day 2027](https://daysuntil.bond/fathers-day-2027/): 2027-06-20, in 169 days
+- [US Independence Day 2027](https://daysuntil.bond/us-independence-day-2027/): 2027-07-04, in 183 days
+- [Total Solar Eclipse August 2, 2027](https://daysuntil.bond/total-solar-eclipse-august-2027/): 2027-08-02, in 212 days
+- [Perseids 2027](https://daysuntil.bond/perseids-2027/): 2027-08-12, in 222 days
+- [Labor Day 2027](https://daysuntil.bond/labor-day-2027/): 2027-09-06, in 247 days
+
+## Site
+- [About](https://daysuntil.bond/about/)
+- [Disclosure](https://daysuntil.bond/disclosure/)
+- [Sitemap](https://daysuntil.bond/sitemap.xml)
