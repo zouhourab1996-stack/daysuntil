@@ -1431,6 +1431,32 @@ if os.path.isfile(_ads_source):
 open(os.path.join(OUT, 'KEY.txt'), 'w').write(INDEXNOW_KEY)
 open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
 
+# llms.txt (2027-01-02): machine-readable site summary for AI crawlers, regenerated
+# on every build so upcoming-event day counts never go stale.
+_llms_today = dt.date.today()
+_llms_upcoming = sorted(
+    [e for e in events if e['slug'] in INDEXABLE and e['dt'].date() >= _llms_today],
+    key=lambda e: e['dt'])[:30]
+_llms_lines = [
+    '# Days Until (daysuntil.bond)', '',
+    '> Live countdowns answering "how many days until" a date or event, with the exact',
+    '> date, day of week, weeks, weekdays, weekend days and sleeps remaining. Counts are',
+    '> computed in the visitor time zone; dates marked "expected" depend on moon sighting.',
+    '', f'Counts below are as of {_llms_today.isoformat()}.', '',
+    '## Key pages',
+    f'- [Homepage]({SITE}/): upcoming countdowns and search',
+    f'- [Create a countdown]({SITE}/create-countdown/): custom countdown to any date',
+    f'- [Meteor Shower Calendar 2027]({SITE}/meteor-shower-calendar-2027/): peak dates and viewing tips',
+    f'- [Days in 2027]({SITE}/days-in-2027/): weekdays, weekends and months in 2027',
+    f'- [Countdown time-zone guide]({SITE}/countdown-time-zone-guide/): why counts differ by one day',
+    '', '## Upcoming events',
+]
+for _e in _llms_upcoming:
+    _dd = (_e['dt'].date() - _llms_today).days
+    _llms_lines.append(f"- [{_e['title']}]({SITE}/{_e['slug']}/): {_e['dt'].date().isoformat()}, in {_dd} day{'s' if _dd != 1 else ''}")
+_llms_lines += ['', '## Site', f'- [About]({SITE}/about/)', f'- [Disclosure]({SITE}/disclosure/)', f'- [Sitemap]({SITE}/sitemap.xml)', '']
+open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(_llms_lines))
+
 # Keep the genuinely useful About page indexable. Privacy, disclosure, contact and terms
 # remain accessible from the footer but are noindex utility/legal pages.
 urls = [SITE + '/', SITE + '/about/']
